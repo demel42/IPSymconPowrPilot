@@ -34,7 +34,7 @@ class PowrPilot extends IPSModule
         $this->RequireParent('{8062CF2B-600E-41D6-AD4B-1BA66C32D6ED}');
     }
 
-	    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
     {
         $r = [];
 
