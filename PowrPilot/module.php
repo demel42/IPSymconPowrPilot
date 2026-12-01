@@ -38,7 +38,7 @@ class PowrPilot extends IPSModule
     {
         $r = [];
 
-        if ($this->version2num($oldInfo) < $this->version2num('1.13')) {
+        if ($this->version2num($oldInfo) < $this->version2num('1.3')) {
             $r[] = $this->Translate('Replace variableprofiles \'PowrPilot.KWh\' by \'PowrPilot.kWh\' and \'PowrPilot.KW\' by \'PowrPilot.kW\'');
         }
 
@@ -47,7 +47,7 @@ class PowrPilot extends IPSModule
 
     private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
     {
-        if ($this->version2num($oldInfo) < $this->version2num('1.13')) {
+        if ($this->version2num($oldInfo) < $this->version2num('1.3')) {
             if (IPS_VariableProfileExists('PowrPilot.KWh')) {
                 IPS_DeleteVariableProfile('PowrPilot.KWh');
             }
@@ -126,12 +126,6 @@ class PowrPilot extends IPSModule
         }
 
         $formActions[] = [
-            'type'      => 'Button',
-            'caption'   => 'IMPORT',
-            'onClick'   => 'IPS_RequestAction(' . $this->InstanceID . ', "Import", "");',
-        ];
-
-        $formActions[] = [
             'type'      => 'ExpansionPanel',
             'caption'   => 'Expert area',
             'expanded'  => false,
@@ -150,9 +144,6 @@ class PowrPilot extends IPSModule
     {
         $r = true;
         switch ($ident) {
-            case 'Import':
-                $this->ProcessData('');
-                break;
             default:
                 $r = false;
                 break;
@@ -177,12 +168,17 @@ class PowrPilot extends IPSModule
 
     public function ReceiveData($msg)
     {
-        $jmsg = json_decode($msg, true);
-        $data = $jmsg['Buffer'];
+        $jmsg = @json_decode((string) $msg, true);
+        if ($jmsg == false) {
+            $this->SendDebug(__FUNCTION__, 'unable to decode msg=' . $msg, 0);
+            return;
+        }
+        $data = (string) ($jmsg['Buffer'] ?? '');
+        $client = ($jmsg['ClientIP'] ?? '') . ':' . ($jmsg['ClientPort'] ?? '');
 
-        switch ((int) $jmsg['Type']) {
+        switch ((int) ($jmsg['Type'] ?? -1)) {
             case 0: /* Data */
-                $this->SendDebug(__FUNCTION__, $jmsg['ClientIP'] . ':' . $jmsg['ClientPort'] . ' => received: ' . $data, 0);
+                $this->SendDebug(__FUNCTION__, $client . ' => received: ' . $data, 0);
                 $rdata = $this->GetMultiBuffer('Data');
                 if (substr($data, -1) == chr(4)) {
                     $ndata = $rdata . substr($data, 0, -1);
@@ -191,16 +187,18 @@ class PowrPilot extends IPSModule
                 }
                 break;
             case 1: /* Connected */
-                $this->SendDebug(__FUNCTION__, $jmsg['ClientIP'] . ':' . $jmsg['ClientPort'] . ' => connected', 0);
+                $this->SendDebug(__FUNCTION__, $client . ' => connected', 0);
                 $ndata = '';
                 break;
             case 2: /* Disconnected */
-                $this->SendDebug(__FUNCTION__, $jmsg['ClientIP'] . ':' . $jmsg['ClientPort'] . ' => disonnected', 0);
+                $this->SendDebug(__FUNCTION__, $client . ' => disconnected', 0);
                 $rdata = $this->GetMultiBuffer('Data');
                 if ($rdata != '') {
-                    $jdata = json_decode($rdata, true);
-                    if ($jdata == '') {
+                    $jdata = @json_decode($rdata, true);
+                    if (is_array($jdata) == false) {
                         $this->SendDebug(__FUNCTION__, 'json_error=' . json_last_error_msg() . ', data=' . $rdata, 0);
+                    } elseif ($this->CheckStatus() == self::$STATUS_INVALID) {
+                        $this->SendDebug(__FUNCTION__, 'instance is inactive, skip', 0);
                     } else {
                         $this->ProcessData($jdata);
                     }
@@ -209,7 +207,7 @@ class PowrPilot extends IPSModule
                 break;
             default:
                 $this->SendDebug(__FUNCTION__, 'unknown Type, jmsg=' . print_r($jmsg, true), 0);
-                break;
+                return;
         }
         $this->SetMultiBuffer('Data', $ndata);
     }
@@ -223,20 +221,24 @@ class PowrPilot extends IPSModule
         $systeminfo = $this->GetArrayElem($jdata, 'Systeminfo', '');
         $this->SendDebug(__FUNCTION__, 'Systeminfo=' . print_r($systeminfo, true), 0);
 
-        $s = $this->GetArrayElem($jdata, 'Systeminfo.zeitpunkt', '');
+        $s = (string) $this->GetArrayElem($jdata, 'Systeminfo.zeitpunkt', '');
         if (preg_match('#^([0-9]+)\.([0-9]+)\.([0-9]+) /([0-9]+)h([0-9]+)$#', $s, $r)) {
-            $tstamp = strtotime($r[1] . '-' . $r[2] . '-' . $r[3] . ' ' . $r[4] . ':' . $r[5] . ':00');
+            $tstamp = (int) strtotime($r[1] . '-' . $r[2] . '-' . $r[3] . ' ' . $r[4] . ':' . $r[5] . ':00');
+            $this->SetValue('LastMeasurement', $tstamp);
         } else {
             $this->SendDebug(__FUNCTION__, 'unable to decode date "' . $s . '"', 0);
             $tstamp = 0;
         }
-        $this->SetValue('LastMeasurement', $tstamp);
 
-        $uptime = $this->GetArrayElem($jdata, 'Systeminfo.sec_seit_reset', '');
-        $this->SetValue('Uptime', $uptime);
+        $uptime = $this->GetArrayElem($jdata, 'Systeminfo.sec_seit_reset', '', $fnd);
+        if ($fnd) {
+            $this->SetValue('Uptime', (int) $uptime);
+        }
 
-        $rssi = $this->GetArrayElem($jdata, 'Systeminfo.WLAN_Signal_dBm', '');
-        $this->SetValue('WifiStrength', $rssi);
+        $rssi = $this->GetArrayElem($jdata, 'Systeminfo.WLAN_Signal_dBm', '', $fnd);
+        if ($fnd) {
+            $this->SetValue('WifiStrength', (int) $rssi);
+        }
 
         $this->SendDebug(__FUNCTION__, 'modultyp=' . $modultyp . ', measure=' . date('d.m.Y H:i:s', $tstamp) . ', rssi=' . $rssi . ', uptime=' . $uptime . 's', 0);
 
@@ -248,7 +250,7 @@ class PowrPilot extends IPSModule
             'pp_d0_status'  => 'Switch',
         ];
 
-        $vars = $this->GetArrayElem($jdata, 'vars', '');
+        $vars = (array) $this->GetArrayElem($jdata, 'vars', []);
         $this->SendDebug(__FUNCTION__, 'vars=' . print_r($vars, true), 0);
         foreach ($vars as $var) {
             $name = $this->GetArrayElem($var, 'homematic_name', '');
