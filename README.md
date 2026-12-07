@@ -108,7 +108,7 @@ Gemäß der Dokumentation sind die 4 Zähler im PowrPilot zu konfigurieren (_Mod
 | Gas          | 1 |
 | Wasser       | 2 |
 
-In Abhängigkeit von dem ṮTyp_ werden jeweils 2 Variablen angelegt mit dem entsprechenden Datentyp, jeweils ein Zähler und eine Angabe der aktuellen Leistung/Verbrauch.
+In Abhängigkeit von dem _Typ_ werden jeweils 2 Variablen angelegt mit dem entsprechenden Datentyp, jeweils ein Zähler und eine Angabe der aktuellen Leistung/Verbrauch.
 Falls man die Werte archivieren möchte, ist sinnvollerweise die _Aggregation_ auf _Zähler_ einzustellen.
 
 #### Variablenprofile

@@ -1,5 +1,14 @@
 # Versions-Historie
 
+- 1.8.1 @ 07.12.2026 12:52
+  - Fix: Schreibfehler in der Dokumentation
+  - interne Änderungen
+    - Übersetzungsschlüssel mit falschem Zeichen korrigiert
+  - update submodule CommonStubs
+    - Neu: MaskSecrets() zum Ausblenden von Geheimnissen im Debug
+    - Neu: GetOAuthState(), CheckOAuthState(), ClearOAuthState()
+    - Fix: UnregisterHook(); Tippfehler im Funktionsnamen UnregisterOAuth()
+
 - 1.8 @ 01.12.2026 08:30
   - Fix: nach jedem Modul-Update musste unnötig „Update abschließen“ ausgeführt werden (falsche Versionsschwelle)
   - Fix: fehlende Angaben (Messzeitpunkt, Laufzeit, WLAN-Signal) in den empfangenen Daten setzen die Variablen nicht mehr auf 0

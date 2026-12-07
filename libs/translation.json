@@ -1,7 +1,7 @@
 {
 	"translations": {
 		"de": {
-			"__variableprofile。_": "PowrPilot.Switch",
+			"__variableprofile__": "PowrPilot.Switch",
 			"On": "Ein",
 			"Off": "Aus",
 
