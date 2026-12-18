@@ -1,5 +1,17 @@
 # Versions-Historie
 
+- 1.9 @ 18.12.2026 11:39
+  - Neu: optional Darstellungen statt Variablenprofilen (ab Symcon 9.0; Voreinstellung bei neuen Instanzen); bei Darstellungen werden keine Variablenprofile mehr angelegt, nicht mehr benutzte lassen sich im Experten-Bereich löschen
+  - Fix: Dokumentation: Properties
+  - Änderung: Konfigurationsformular: Modul-Informationen und Ressourcenverbrauch im Experten-Bereich, Version in der Kopfzeile
+  - Änderung: Variablenprofile werden erst beim Übernehmen der Konfiguration angelegt
+  - Änderung: Mindestversion Symcon 8.0
+  - update submodule CommonStubs
+    - Darstellungen statt Variablenprofilen
+    - Formular: Modul-Informationen als Dialog und auch im Debug
+    - CheckVarProfile4Value(): Texte auch ohne angelegtes Variablenprofil (Darstellungen)
+    - bestehende Instanzen behalten beim Update die Variablenprofile (über `Migrate()`)
+
 - 1.8.1 @ 07.12.2026 12:52
   - Fix: Schreibfehler in der Dokumentation
   - interne Änderungen

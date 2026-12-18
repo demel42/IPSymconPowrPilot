@@ -1,6 +1,6 @@
 # IPSymconPowrPilot
 
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-6.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -24,7 +24,7 @@ Getestet mit der PowrPilot-Version **17**.
 
 ## 2. Voraussetzungen
 
- - IP-Symcon ab Version 6.0
+ - IP-Symcon ab Version 8.0
  - ein PowrPilot-Zählermodul
 
 ## 3. Installation
@@ -96,31 +96,26 @@ Gemäß der Dokumentation sind die 4 Zähler im PowrPilot zu konfigurieren (_Mod
 
 | Eigenschaft                           | Typ      | Standardwert | Beschreibung |
 | :------------------------------------ | :------  | :----------- | :----------- |
-| Zähler 1                              | integer  | -1           | Typ des 1. Zählers |
-| Zähler 2                              | integer  | -1           | Typ des 2. Zählers |
-| Zähler 3                              | integer  | -1           | Typ des 3. Zählers |
-| Zähler 4                              | integer  | -1           | Typ des 4. Zählers |
+| Darstellungen statt Variablenprofilen | boolean  | _[1]_        | Darstellungen statt Variablenprofilen verwenden (ab Symcon 9.0) _[1]_ |
 
-| Typ          | Wert |
-| :----------- | :--- |
-| undefiniert  | -1 |
-| Elektrizität | 0 |
-| Gas          | 1 |
-| Wasser       | 2 |
-
-In Abhängigkeit von dem _Typ_ werden jeweils 2 Variablen angelegt mit dem entsprechenden Datentyp, jeweils ein Zähler und eine Angabe der aktuellen Leistung/Verbrauch.
-Falls man die Werte archivieren möchte, ist sinnvollerweise die _Aggregation_ auf _Zähler_ einzustellen.
+_[1]_: Darstellungen statt Variablenprofilen<br>
+Die Variablen erhalten statt der Variablenprofile des Moduls (`PowrPilot.*`) Darstellungen (_Wertanzeige_ mit Einheit und Nachkommastellen, beim Schaltausgang mit den Texten Aus/An).
+Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft).
+Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
 
 #### Variablenprofile
 
-Es werden folgende Variablenprofile angelegt:
+Es werden folgende Variablenprofile angelegt (nur ohne Darstellungen, siehe _[1]_):
 * Integer<br>
 PowrPilot.sec,
 PowrPilot.Wifi
 
 * Float<br>
 PowrPilot.kW,
-PowrPilot.kWh,
+PowrPilot.kWh
+
+* Boolean<br>
+PowrPilot.Switch
 
 ## 6. Anhang
 

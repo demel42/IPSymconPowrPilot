@@ -26,10 +26,10 @@ class PowrPilot extends IPSModule
     {
         parent::Create();
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->InstallVarProfiles(false);
 
         $this->RequireParent('{8062CF2B-600E-41D6-AD4B-1BA66C32D6ED}');
     }
@@ -54,15 +54,34 @@ class PowrPilot extends IPSModule
             if (IPS_VariableProfileExists('PowrPilot.KW')) {
                 IPS_DeleteVariableProfile('PowrPilot.KW');
             }
-            $this->InstallVarProfiles(false);
+            if ($this->UsePresentation() == false) {
+                $this->InstallVarProfiles(false);
+            }
         }
 
         return '';
     }
 
+    public function Migrate($JSONData)
+    {
+        parent::Migrate($JSONData);
+
+        $data = $this->MigrateDecode($JSONData);
+        if ($data == false) {
+            return '';
+        }
+        $changed = $this->MigratePresentationProperty($data);
+        return $changed ? $this->MigrateEncode($data) : '';
+    }
+
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
 
         $this->MaintainReferences();
 
@@ -83,20 +102,20 @@ class PowrPilot extends IPSModule
 
         $vpos = 1;
 
-        $this->MaintainVariable('PurchasePower', $this->Translate('Energy purchase'), VARIABLETYPE_FLOAT, 'PowrPilot.kWh', $vpos++, true);
-        $this->MaintainVariable('PurchaseEnergy', $this->Translate('Power purchase'), VARIABLETYPE_FLOAT, 'PowrPilot.kW', $vpos++, true);
+        $this->CommonMaintainVariable('PurchasePower', $this->Translate('Energy purchase'), VARIABLETYPE_FLOAT, 'PowrPilot.kWh', $vpos++, true);
+        $this->CommonMaintainVariable('PurchaseEnergy', $this->Translate('Power purchase'), VARIABLETYPE_FLOAT, 'PowrPilot.kW', $vpos++, true);
 
-        $this->MaintainVariable('DeliveryPower', $this->Translate('Energy delivery'), VARIABLETYPE_FLOAT, 'PowrPilot.kWh', $vpos++, true);
-        $this->MaintainVariable('DeliveryEnergy', $this->Translate('Power delivery'), VARIABLETYPE_FLOAT, 'PowrPilot.kW', $vpos++, true);
+        $this->CommonMaintainVariable('DeliveryPower', $this->Translate('Energy delivery'), VARIABLETYPE_FLOAT, 'PowrPilot.kWh', $vpos++, true);
+        $this->CommonMaintainVariable('DeliveryEnergy', $this->Translate('Power delivery'), VARIABLETYPE_FLOAT, 'PowrPilot.kW', $vpos++, true);
 
-        $this->MaintainVariable('Switch', $this->Translate('Switching output'), VARIABLETYPE_BOOLEAN, 'PowrPilot.Switch', $vpos++, true);
+        $this->CommonMaintainVariable('Switch', $this->Translate('Switching output'), VARIABLETYPE_BOOLEAN, 'PowrPilot.Switch', $vpos++, true);
 
         $vpos = 100;
 
-        $this->MaintainVariable('LastMeasurement', $this->Translate('Last measurement'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
-        $this->MaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
-        $this->MaintainVariable('Uptime', $this->Translate('Uptime'), VARIABLETYPE_INTEGER, 'PowrPilot.sec', $vpos++, true);
-        $this->MaintainVariable('WifiStrength', $this->Translate('wifi-signal'), VARIABLETYPE_INTEGER, 'PowrPilot.Wifi', $vpos++, true);
+        $this->CommonMaintainVariable('LastMeasurement', $this->Translate('Last measurement'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('Uptime', $this->Translate('Uptime'), VARIABLETYPE_INTEGER, 'PowrPilot.sec', $vpos++, true);
+        $this->CommonMaintainVariable('WifiStrength', $this->Translate('wifi-signal'), VARIABLETYPE_INTEGER, 'PowrPilot.Wifi', $vpos++, true);
 
         $this->MaintainStatus(IS_ACTIVE);
     }
@@ -109,6 +128,8 @@ class PowrPilot extends IPSModule
             return $formElements;
         }
 
+        $formElements[] = $this->GetPresentationFormItem();
+
         return $formElements;
     }
 
@@ -119,7 +140,7 @@ class PowrPilot extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -131,10 +152,10 @@ class PowrPilot extends IPSModule
             'expanded'  => false,
             'items'     => [
                 $this->GetInstallVarProfilesFormItem(),
+                $this->GetInformationFormItem(),
             ],
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;
