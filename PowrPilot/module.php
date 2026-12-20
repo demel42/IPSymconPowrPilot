@@ -5,12 +5,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class PowrPilot extends IPSModule
+class PowrPilot extends IPSModuleStrict
 {
     use PowrPilot\StubsCommonLib;
     use PowrPilotLocalLib;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -22,7 +22,7 @@ class PowrPilot extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -30,11 +30,14 @@ class PowrPilot extends IPSModule
 
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->RequireParent('{8062CF2B-600E-41D6-AD4B-1BA66C32D6ED}');
     }
 
-    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "require", "moduleIDs": ["{8062CF2B-600E-41D6-AD4B-1BA66C32D6ED}"]}';
+    }
+
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo): array
     {
         $r = [];
 
@@ -45,7 +48,7 @@ class PowrPilot extends IPSModule
         return $r;
     }
 
-    private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
+    private function CompleteModuleUpdate(array $oldInfo, array $newInfo): string
     {
         if ($this->version2num($oldInfo) < $this->version2num('1.3')) {
             if (IPS_VariableProfileExists('PowrPilot.KWh')) {
@@ -62,7 +65,7 @@ class PowrPilot extends IPSModule
         return '';
     }
 
-    public function Migrate($JSONData)
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -74,7 +77,7 @@ class PowrPilot extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -172,7 +175,7 @@ class PowrPilot extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -187,12 +190,12 @@ class PowrPilot extends IPSModule
         }
     }
 
-    public function ReceiveData($msg)
+    public function ReceiveData(string $msg): string
     {
-        $jmsg = @json_decode((string) $msg, true);
+        $jmsg = $this->DataFlowDecode($msg);
         if ($jmsg == false) {
             $this->SendDebug(__FUNCTION__, 'unable to decode msg=' . $msg, 0);
-            return;
+            return '';
         }
         $data = (string) ($jmsg['Buffer'] ?? '');
         $client = ($jmsg['ClientIP'] ?? '') . ':' . ($jmsg['ClientPort'] ?? '');
@@ -228,12 +231,14 @@ class PowrPilot extends IPSModule
                 break;
             default:
                 $this->SendDebug(__FUNCTION__, 'unknown Type, jmsg=' . print_r($jmsg, true), 0);
-                return;
+                return '';
         }
         $this->SetMultiBuffer('Data', $ndata);
+
+        return '';
     }
 
-    private function ProcessData($jdata)
+    private function ProcessData($jdata): void
     {
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
 
