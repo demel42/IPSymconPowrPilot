@@ -133,6 +133,8 @@ class PowrPilot extends IPSModuleStrict
 
         $formElements[] = $this->GetPresentationFormItem();
 
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements());
+
         return $formElements;
     }
 
@@ -155,7 +157,6 @@ class PowrPilot extends IPSModuleStrict
             'expanded'  => false,
             'items'     => [
                 $this->GetInstallVarProfilesFormItem(),
-                $this->GetInformationFormItem(),
             ],
         ];
 
